@@ -1,0 +1,76 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-krishi-darker text-gray-100 font-sans antialiased;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-krishi-card/70 backdrop-blur-xl border border-krishi-border/50 rounded-2xl shadow-2xl;
+  }
+
+  .gradient-text {
+    @apply bg-gradient-to-r from-krishi-green via-emerald-400 to-krishi-amber bg-clip-text text-transparent;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-3 bg-krishi-dark/80 border border-krishi-border/60 rounded-xl
+           text-gray-100 placeholder-gray-500
+           focus:outline-none focus:ring-2 focus:ring-krishi-green/50 focus:border-krishi-green/50
+           transition-all duration-300;
+  }
+
+  .btn-primary {
+    @apply px-6 py-3 bg-gradient-to-r from-krishi-green to-emerald-600
+           text-white font-semibold rounded-xl
+           hover:from-emerald-600 hover:to-krishi-green
+           transform hover:scale-[1.02] active:scale-[0.98]
+           transition-all duration-300 shadow-lg shadow-krishi-green/25;
+  }
+
+  .btn-secondary {
+    @apply px-6 py-3 border border-krishi-green/40 text-krishi-green
+           font-semibold rounded-xl
+           hover:bg-krishi-green/10
+           transform hover:scale-[1.02] active:scale-[0.98]
+           transition-all duration-300;
+  }
+
+  .confidence-bar {
+    @apply h-3 rounded-full bg-gradient-to-r from-krishi-green to-krishi-amber transition-all duration-1000 ease-out;
+  }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Animated gradient background */
+.bg-animated {
+  background: linear-gradient(-45deg, #065f46, #0f172a, #1e293b, #064e3b);
+  background-size: 400% 400%;
+  animation: gradientShift 15s ease infinite;
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}

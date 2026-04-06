@@ -1,0 +1,194 @@
+# KrishiMind — Smart Farming Web App
+
+A hackathon-ready monorepo with an AI-powered crop recommendation engine, live weather integration, and a multilingual farmer dashboard.
+
+---
+
+## User Review Required
+
+> [!IMPORTANT]
+> **OpenWeatherMap API Key**: You'll need a free API key from [openweathermap.org](https://openweathermap.org/api). I'll add a `.env` placeholder — please paste your key there before running.
+
+> [!IMPORTANT]
+> **Tailwind CSS Version**: The user requested Tailwind CSS. I will use **Tailwind CSS v3** via Vite + PostCSS (stable, well-documented). Please confirm if you'd prefer v4.
+
+> [!WARNING]
+> **SQLite Caching**: I'll use SQLite to cache weather responses (avoid rate-limiting). The DB file is auto-created at runtime — no manual setup needed.
+
+---
+
+## Proposed Architecture
+
+```
+Krishimind/
+├── backend/
+│   ├── main.py                 # FastAPI server (endpoints)
+│   ├── train_model.py          # ML training script
+│   ├── models/
+│   │   ├── crop_model.pkl      # Trained Random Forest model
+│   │   └── yield_model.pkl     # Trained XGBoost model
+│   ├── data/
+│   │   └── crop_data.csv       # Simulated training dataset
+│   ├── database.py             # SQLite cache helper
+│   ├── requirements.txt        # Python dependencies
+│   └── .env                    # API keys (gitignored)
+│
+├── frontend/
+│   ├── src/
+│   │   ├── App.jsx             # Main app shell + routing
+│   │   ├── main.jsx            # Vite entry point
+│   │   ├── index.css           # Tailwind directives + custom styles
+│   │   ├── components/
+│   │   │   ├── Navbar.jsx      # Top nav with language toggle
+│   │   │   ├── SoilForm.jsx    # Input form for soil/weather data
+│   │   │   ├── ResultCard.jsx  # Crop recommendation display
+│   │   │   ├── WeatherCard.jsx # Live weather widget
+│   │   │   └── YieldCard.jsx   # Yield prediction display
+│   │   └── i18n/
+│   │       └── translations.js # Hindi / Marathi / English strings
+│   ├── index.html
+│   ├── tailwind.config.js
+│   ├── postcss.config.js
+│   ├── vite.config.js
+│   └── package.json
+│
+├── .gitignore
+└── README.md
+```
+
+---
+
+## Proposed Changes
+
+### Phase 1 — Project Scaffolding
+
+#### [NEW] `.gitignore`
+Standard ignores for Python (`__pycache__`, `.env`, `*.pkl`) and Node (`node_modules`, `dist`).
+
+#### [NEW] `README.md`
+Project overview, setup instructions, tech stack badges.
+
+---
+
+### Phase 2 — The AI Brain (`backend/`)
+
+#### [NEW] `backend/data/crop_data.csv`
+- Simulated dataset with **2,200 rows** covering 22 Indian crops.
+- Features: `N, P, K, temperature, humidity, ph, rainfall`.
+- Label: `crop` (rice, wheat, maize, chickpea, cotton, jute, sugarcane, etc.).
+- Realistic value ranges based on agricultural research.
+
+#### [NEW] `backend/train_model.py`
+- Loads `crop_data.csv`, applies `StandardScaler`, trains a **Random Forest Classifier** (n_estimators=100).
+- Also trains an **XGBoost Regressor** for yield prediction on a synthetic yield column.
+- Saves `crop_model.pkl` and `yield_model.pkl` via `joblib`.
+- Prints accuracy metrics (classification report + R² score).
+
+#### [NEW] `backend/requirements.txt`
+```
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+scikit-learn==1.5.0
+xgboost==2.0.3
+pandas==2.2.2
+joblib==1.4.2
+python-dotenv==1.0.1
+httpx==0.27.0
+aiosqlite==0.20.0
+pydantic==2.7.4
+```
+
+---
+
+### Phase 3 — The Backend (`backend/main.py`)
+
+#### [NEW] `backend/main.py`
+FastAPI app with CORS enabled for the React frontend.
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/predict` | POST | Accepts `{N, P, K, temperature, humidity, ph, rainfall}` → returns top 3 crop recommendations with confidence scores |
+| `/yield` | POST | Accepts same fields + `crop` → returns estimated yield (quintals/hectare) |
+| `/weather` | GET | `?city=Mumbai` → fetches live weather from OpenWeatherMap, caches in SQLite for 30 min |
+| `/health` | GET | Health check endpoint |
+
+#### [NEW] `backend/database.py`
+- SQLite helper with `aiosqlite` for async weather caching.
+- Table: `weather_cache(city TEXT PK, data TEXT, timestamp REAL)`.
+- Auto-expires entries older than 30 minutes.
+
+#### [NEW] `backend/.env`
+```
+OPENWEATHER_API_KEY=your_key_here
+```
+
+---
+
+### Phase 4 — The Interface (`frontend/`)
+
+#### [NEW] Vite + React project
+Scaffolded with `npx create-vite@latest ./ --template react`.
+
+#### [NEW] `frontend/src/i18n/translations.js`
+- Full translation object for **English, Hindi (हिंदी), Marathi (मराठी)**.
+- Covers all UI labels, form fields, button text, result descriptions.
+
+#### [NEW] `frontend/src/components/Navbar.jsx`
+- App title "🌾 KrishiMind" with gradient styling.
+- Language toggle dropdown (EN / हिंदी / मराठी).
+- Mobile hamburger menu.
+
+#### [NEW] `frontend/src/components/SoilForm.jsx`
+- 7 input fields: N, P, K, pH, Temperature, Humidity, Rainfall.
+- City input for weather lookup.
+- "Auto-fill from Weather" button that fetches `/weather` and populates temp/humidity/rainfall.
+- Validation with helpful error messages.
+- Submit → calls `/predict` and `/yield`.
+
+#### [NEW] `frontend/src/components/ResultCard.jsx`
+- Displays top 3 recommended crops with confidence bars.
+- Crop emoji icons for visual appeal.
+- Animated entrance with fade-in.
+
+#### [NEW] `frontend/src/components/WeatherCard.jsx`
+- Current weather display: temperature, humidity, wind, description.
+- Weather icon from OpenWeatherMap.
+- Glassmorphism card design.
+
+#### [NEW] `frontend/src/components/YieldCard.jsx`
+- Yield prediction in quintals/hectare.
+- Visual gauge/progress indicator.
+
+#### [NEW] `frontend/src/App.jsx`
+- Single-page dashboard layout.
+- State management with React hooks.
+- Responsive grid: stacked on mobile, 2-column on desktop.
+
+#### Design System
+- **Colors**: Rich earth tones — deep greens (#065f46, #10b981), warm amber (#f59e0b), soil brown (#78350f) on a dark background (#0f172a).
+- **Font**: Inter from Google Fonts.
+- **Effects**: Glassmorphism cards, gradient accents, subtle hover animations, smooth transitions.
+- **Mobile-first**: All components responsive for farmer use on phones.
+
+---
+
+## Open Questions
+
+> [!IMPORTANT]
+> 1. **Do you have an OpenWeatherMap API key ready?** (Free tier is fine — 60 calls/min)
+> 2. **Tailwind v3 okay?** Or do you want v4?
+> 3. **Any specific crops you want prioritized?** I'll include 22 common Indian crops by default (rice, wheat, maize, cotton, sugarcane, jute, chickpea, lentil, mango, banana, etc.)
+
+---
+
+## Verification Plan
+
+### Automated Tests
+1. Run `python train_model.py` → verify `crop_model.pkl` and `yield_model.pkl` are created with >85% accuracy.
+2. Run `uvicorn main:app --reload` → hit `/health`, `/predict`, `/weather` endpoints via browser.
+3. Run `npm run dev` → verify React dashboard loads, form submits, and results display.
+
+### Manual Verification
+- Test the full flow: enter soil data → get crop recommendation → check weather → see yield estimate.
+- Toggle languages and verify translations.
+- Test on mobile viewport (Chrome DevTools).
